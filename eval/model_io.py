@@ -79,8 +79,9 @@ def generate_chat(
 
     inputs = tokenizer(prompt, return_tensors="pt")
     inputs = {k: v.to(model.device if hasattr(model, "device") else device) for k, v in inputs.items()}
+    from utils.model_context import generation_bounds
     gen_kwargs = {
-        "max_new_tokens": max_new_tokens,
+        **generation_bounds(model, tokenizer, inputs["input_ids"].shape[1], max_new_tokens),
         "do_sample": do_sample,
         "pad_token_id": tokenizer.pad_token_id or tokenizer.eos_token_id,
     }
@@ -124,13 +125,14 @@ def generate_tip2_answers_batch(
     device: str,
     rows: list[dict],
     max_new_tokens: int = 32,
+    progress_dir=None,
 ) -> list[str]:
     """Greedy tip-2 solve for a batch of items (left-padded)."""
     import torch
 
     if not rows:
         return []
-    if len(rows) == 1:
+    if len(rows) == 1 and progress_dir is None:
         return [generate_tip2_answer(model, tokenizer, device, rows[0], max_new_tokens)]
 
     prompts = [_row_prompt(tokenizer, row) for row in rows]
@@ -141,13 +143,22 @@ def generate_tip2_answers_batch(
     inputs = tokenizer(prompts, return_tensors="pt", padding=True)
     target = model.device if hasattr(model, "device") else device
     inputs = {k: v.to(target) for k, v in inputs.items()}
+    from utils.model_context import generation_bounds
     gen_kwargs = {
-        "max_new_tokens": max_new_tokens,
+        **generation_bounds(model, tokenizer, inputs["input_ids"].shape[1], max_new_tokens),
         "do_sample": False,
         "pad_token_id": tokenizer.pad_token_id or tokenizer.eos_token_id,
         "temperature": None,
         "top_p": None,
+        "use_cache": True,
     }
+    if progress_dir is not None:
+        from generation.progress import GenerationProgress, repetition_stopping_criteria
+        eos = gen_kwargs["eos_token_id"]
+        progress = GenerationProgress(tokenizer, rows, eos if isinstance(eos, list) else [eos],
+                                      progress_dir, sample_pass=1, sampling={"do_sample": False})
+        gen_kwargs["streamer"] = progress
+        gen_kwargs["stopping_criteria"] = repetition_stopping_criteria(progress)
     with torch.no_grad():
         out = model.generate(**inputs, **gen_kwargs)
     tokenizer.padding_side = pad_side

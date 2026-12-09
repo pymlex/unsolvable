@@ -20,18 +20,26 @@ def chat_completion(
     temperature: float = 0.0,
     max_tokens: int | None = None,
     timeout_sec: float = 180.0,
+    extra: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Call Zveno ``/chat/completions`` and return the parsed JSON body."""
+    """Call Zveno ``/chat/completions`` and return the parsed JSON body.
+
+    Pass ``max_tokens=None`` (default for callers that omit it) to leave the
+    field out of the request body. Optional ``extra`` merges provider knobs
+    such as ``thinking: {"type": "disabled"}``.
+    """
     api_key = require_env("ZVENOAI_API_KEY")
     model_id = model or ZVENO_MODEL_ID
     url = ZVENO_BASE_URL.rstrip("/") + "/chat/completions"
-    payload = {
+    payload: dict[str, Any] = {
         "model": model_id,
         "messages": messages,
         "temperature": temperature,
     }
     if max_tokens is not None:
         payload["max_tokens"] = max_tokens
+    if extra:
+        payload.update(extra)
     data = json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(
         url,
@@ -43,11 +51,25 @@ def chat_completion(
         method="POST",
     )
     started = time.perf_counter()
-    with urllib.request.urlopen(request, timeout=timeout_sec) as response:
-        body = json.loads(response.read().decode("utf-8"))
-    latency = time.perf_counter() - started
-    body["_latency_sec"] = latency
-    return body
+    retries = int(os.environ.get("ZVENO_HTTP_RETRIES", "6"))
+    last_err: Exception | None = None
+    for attempt in range(1, retries + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout_sec) as response:
+                body = json.loads(response.read().decode("utf-8"))
+            latency = time.perf_counter() - started
+            body["_latency_sec"] = latency
+            body["_http_attempts"] = attempt
+            return body
+        except urllib.error.HTTPError as exc:
+            last_err = exc
+            if exc.code not in {403, 408, 425, 429, 500, 502, 503, 504}:
+                raise
+            time.sleep(min(2 ** attempt, 90))
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_err = exc
+            time.sleep(min(2 ** attempt, 60))
+    raise RuntimeError(f"Zveno HTTP failed after {retries} retries: {last_err}")
 
 
 def completion_text(body: dict[str, Any]) -> str:

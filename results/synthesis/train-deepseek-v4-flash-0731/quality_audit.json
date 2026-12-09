@@ -1,0 +1,23 @@
+{
+  "n_total": 500,
+  "n_bad": 0,
+  "n_good": 500,
+  "bad_pct": 0.0,
+  "reasons": {},
+  "checks": {
+    "all_five_star_highlights": true,
+    "answer_len_2_or_3": true,
+    "no_lorem_todo_placeholder": true,
+    "no_identical_templates_ge3": true,
+    "regenerated_ids": [
+      800125,
+      800152,
+      800491
+    ]
+  },
+  "soft_crossref_gloss_rows": [],
+  "bad_examples": [],
+  "verdict": "OK",
+  "note": "Replaced 800125/800152/800491 in place. Pipeline now rejects weak meta/crossref glosses at fetch+validate.",
+  "audited_at_utc": "2026-10-18T21:45:29.260798+00:00"
+}
