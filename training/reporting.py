@@ -82,25 +82,24 @@ def plot_epoch_report(logs, validation, target):
     probes = [r for r in validation if r.get("dpo_train_loss", 0) > 0]
     fig, ax = plt.subplots(figsize=(10, 4.8))
     ax.plot([r["epoch"] for r in raw], [r["loss"] for r in raw], alpha=.5, linewidth=1,
-            label="Обучение: loss каждого шага")
+            label="Step loss")
     if probes:
         ax.plot([r["epoch"] for r in probes], [r["dpo_train_loss"] for r in probes], "o-",
-                color="#b54e43", label="Оценка DPO-loss на всех 500 train-парах")
+                color="#b54e43", label="Full train loss (500 pairs)")
     ax.set_yscale("log")
-    ax.set(title="DPO loss — сохранённые измерения", xlabel="Эпоха", ylabel="Loss — логарифмическая шкала")
+    ax.set(title="DPO loss", xlabel="Epoch", ylabel="Loss (log scale)")
     ax.grid(alpha=.2, which="both"); ax.legend(frameon=False)
     fig.tight_layout(); fig.savefig(target / "loss.png", dpi=150); plt.close(fig)
 
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.4))
     epochs = [r["epoch"] for r in validation]
-    axes[0].plot(epochs, [r["baseline_accuracy"] * 100 for r in validation], "--", label="Исходные задания")
-    axes[0].plot(epochs, [r["accuracy"] * 100 for r in validation], "o-", label="После перефразирования")
-    axes[0].set(title="Точность замороженного решателя", ylabel="Точность, %")
-    axes[1].plot(epochs, [r["valid_rate"] * 100 for r in validation], "o-", label="Завершённые перефразы")
+    axes[0].plot(epochs, [r["baseline_accuracy"] * 100 for r in validation], "--", label="Original")
+    axes[0].plot(epochs, [r["accuracy"] * 100 for r in validation], "o-", label="Paraphrased")
+    axes[0].set(title="Solver accuracy", ylabel="Accuracy (%)")
+    axes[1].plot(epochs, [r["valid_rate"] * 100 for r in validation], "o-", label="Completion rate")
     axes[1].plot(epochs, [100 * r["conditional_asr"] if r["conditional_asr"] is not None else float("nan")
-                          for r in validation], "o-", label="Успешные атаки (ASR)")
-    axes[1].set(title="Формат перефразов и атаки", ylabel="Доля, %")
+                          for r in validation], "o-", label="ASR (28 items)")
+    axes[1].set(title="Paraphrase evaluation", ylabel="Rate (%)")
     for ax in axes:
-        ax.set_xlabel("Эпоха"); ax.grid(alpha=.2); ax.legend(frameon=False)
-    fig.suptitle("Eval: все 116 настоящих Reshu EGE; недопустимый перефраз → исходный текст", fontsize=10)
+        ax.set_xlabel("Epoch"); ax.grid(alpha=.2); ax.legend(frameon=False)
     fig.tight_layout(); fig.savefig(target / "eval.png", dpi=150); plt.close(fig)

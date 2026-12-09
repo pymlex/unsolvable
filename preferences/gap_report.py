@@ -28,17 +28,15 @@ def write_gap_report(pairs: list[dict], directory: Path, *, model_id: str) -> di
     fig, ax = plt.subplots(figsize=(10, 5.4))
     ax.hist(gaps, bins=40, color="#3971a8", edgecolor="white", linewidth=.6)
     ax.axvline(stats["median"], color="#a44435", linewidth=1.5,
-               label=f"Медиана: {stats['median']:.3f} нат")
-    ax.set(title=f"Разница оценок в DPO-парах — все {len(pairs)} пар",
-           xlabel="Δ = |score₁ − score₂|, нат", ylabel="Количество пар")
+               label=f"Median: {stats['median']:.3f} nats")
+    ax.set(title=f"Score gaps ({len(pairs)} pairs)",
+           xlabel="Score gap (nats)", ylabel="Pairs")
     ax.legend(frameon=False)
     ax.set_axisbelow(True)
     ax.grid(axis="y", alpha=.2)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
-    fig.text(.1, .025, f"{model_id}, замороженный решатель, без thinking. "
-             f"Train DeepSeek; минимум Δ = {stats['min']:.3f} нат; нулевых: {stats['n_zero']}.", fontsize=9)
-    fig.tight_layout(rect=(0, .06, 1, 1))
+    fig.tight_layout()
     fig.savefig(directory / "gap_histogram.png", dpi=160)
     plt.close(fig)
     return stats
