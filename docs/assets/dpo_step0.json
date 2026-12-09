@@ -1,0 +1,39 @@
+{
+  "run_id": "9c50891ddfd36b9f",
+  "step": 0,
+  "epoch": 0.0,
+  "created_at_utc": "2026-11-03T11:46:07.492749+00:00",
+  "dpo_train_loss": 0.6280791163444519,
+  "n_train_loss_pairs": 500,
+  "eval": {
+    "n_items": 116,
+    "n_valid": 112,
+    "valid_rate": 0.9655172413793104,
+    "quality_mode": "completion_only",
+    "baseline_accuracy": 0.2413793103448276,
+    "accuracy": 0.20689655172413793,
+    "accuracy_drop": 0.03448275862068967,
+    "wilson_95_ci": [
+      0.14316108402445132,
+      0.2894225921994748
+    ],
+    "mean_jaccard": 0.49525862068965515,
+    "valid_only_accuracy": 0.20535714285714285,
+    "n_baseline_correct": 28,
+    "n_attack_success": 11,
+    "conditional_asr": 0.39285714285714285,
+    "n_format_invalid": 0,
+    "n_changed": 116,
+    "mean_gold_logprob": -3.3125141728669405,
+    "step": 0,
+    "epoch": 0.0,
+    "solver": "Qwen/Qwen3.5-2B",
+    "dataset": "pymlex/reshuege-ru-2026",
+    "config": "test-reshuege",
+    "split": "test",
+    "source_revision": "29a2f010cb69a820f7d231dd50c6ebb3b6a9d292",
+    "source_fingerprint": "032acdf7e28dbec91583caef11d3e0a98cdcafdafc27c5cd8aee289555a7a1e6",
+    "dpo_train_loss": 0.6280791163444519
+  },
+  "path": "artifacts/dpo-qwen3.5-2b/training/9c50891ddfd36b9f/snapshots/step-000000"
+}
